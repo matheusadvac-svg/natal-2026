@@ -144,6 +144,9 @@
   .pix button{margin-top:14px;width:100%;border:0;border-radius:14px;padding:16px;font-weight:800;font-size:19px;background:var(--ouro);color:var(--tinta)}
   .pix p{margin:12px 0 0;font-size:16px;opacity:.85;white-space:pre-line}
   .pix p:empty{display:none}
+  .estim{margin:10px 2px 0;font-size:15.5px;color:var(--suave)}
+  .cta{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;white-space:nowrap;text-decoration:none;
+    font-family:var(--display);font-weight:800;font-size:19px;color:var(--tinta);background:var(--ouro);padding:15px 26px;border-radius:999px;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);animation:surge .35s ease-out}
   .engrenagem{display:inline-block;margin-top:14px;color:inherit;font-size:14px;opacity:.75;padding:8px 12px}
   footer{text-align:center;font-size:15px;opacity:.7;margin-top:44px}
 
@@ -199,7 +202,8 @@
       <p class="pergunta">Quem vem?</p>
       <p class="ajuda">Toque no <b>+</b> e escreva o nome de cada pessoa. Conte você também.</p>
       <div id="contadores"></div>
-      <div class="total" aria-live="polite"><span><b id="t-pessoas">0 pessoas</b>Total a pagar</span><strong id="t-valor">R$ 0,00</strong></div>
+      <div class="total" aria-live="polite"><span><b id="t-pessoas">0 pessoas</b><i id="t-rotulo" style="font-style:normal">Total a pagar</i></span><strong id="t-valor">R$ 0,00</strong></div>
+      <p class="estim oculto" id="c-obs"></p>
       <form id="form" novalidate>
         <button type="submit" class="enviar" id="enviar">Confirmar presença</button>
         <div class="erro" id="erro" role="alert"></div>
@@ -240,6 +244,8 @@
     <div id="lista"></div>
   </section>
 
+  <a href="#form-card" class="cta oculto" id="cta">Confirmar presença ↓</a>
+
   <footer><span id="c-rodape"></span><br><a href="admin.html" class="engrenagem" aria-label="Configuração">⚙ Configuração</a></footer>
 </div>
 
@@ -249,15 +255,15 @@ const API = "https://api-production-d0b4a0a1.up.railway.app";
 let CFG = {
   titulo1: "Natal", titulo2: "em casa", data: "2026-12-24T21:00:00-05:00",
   quando: "24 de dezembro, a partir das 21h", onde: "na casa do Matheus e da Madu",
-  prazo: "Só até 30 de novembro. Quem não confirmar fica fora da lista.", aberto: true, meta: 40,
+  prazo: "Só até 4 de dezembro. Quem não confirmar fica fora da lista.", aberto: true, meta: 40,
   precos: { adulto: 100, adolescente: 75, crianca: 50, bebe: 0 },
   incluso: [
-    { icone: "🍽️", titulo: "Ceia completa", detalhe: "Carnes natalinas, arroz, farofa, salada e sobremesas do O Segredo Buffet" },
+    { icone: "🍽️", titulo: "Ceia completa", detalhe: "O cardápio ainda está sendo definido" },
     { icone: "🥤", titulo: "Refrigerante, suco, água e gelo", detalhe: "" },
     { icone: "🎁", titulo: "Bingo e brincadeiras com prêmios", detalhe: "" },
     { icone: "🎄", titulo: "Decoração e descartáveis", detalhe: "" },
   ],
-  traga: "Bebida alcoólica: cada um traz a sua, na própria geleira.", aviso: "",
+  traga: "Bebida alcoólica: cada um traz a sua, na própria geleira.", aviso: "", obsValor: "O valor é uma estimativa: pode mudar um pouco quando fecharmos o cardápio.",
   pix: { mostrar: false }, programacao: [], cardapio: [], rodape: "Com carinho, Matheus e Madu ❤️",
 };
 
@@ -353,6 +359,8 @@ function aplicar() {
   $("prog-card").classList.toggle("oculto", !(c.programacao || []).length);
   const px = c.pix || {}; $("pix-card").classList.toggle("oculto", !(px.mostrar && px.chave));
   $("pix-chave").textContent = px.chave || ""; $("pix-nome").textContent = px.nome || ""; $("pix-obs").textContent = px.obs || "";
+  $("c-obs").textContent = c.obsValor ? "ℹ️ " + c.obsValor : ""; $("c-obs").classList.toggle("oculto", !c.obsValor);
+  $("t-rotulo").textContent = c.obsValor ? "Total estimado" : "Total a pagar";
   $("aberto").classList.toggle("oculto", !c.aberto); $("fechado").classList.toggle("oculto", !!c.aberto);
   calcular();
 }
@@ -381,6 +389,14 @@ async function carregar() {
   } catch (e) {} }
 aplicar(); carregar();
 
+// botão flutuante que leva ao formulário (some quando o formulário está na tela)
+(() => { const cta = $("cta"); let naTela = false, confirmou = false, pronto = false;
+  const ve = () => cta.classList.toggle("oculto", !pronto || naTela || confirmou || !CFG.aberto);
+  setTimeout(() => { pronto = true; ve(); }, calmo ? 0 : 2600);
+  new IntersectionObserver(es => { naTela = es[0].isIntersecting; ve(); }, { threshold: 0.05 }).observe($("form-card"));
+  cta.onclick = ev => { ev.preventDefault(); $("form-card").scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "start" }); };
+  window.confirmouPresenca = () => { confirmou = true; ve(); }; })();
+
 $("form").addEventListener("submit", async ev => {
   ev.preventDefault(); const erro = $("erro");
   if (calcular().pessoas === 0) { erro.textContent = "Toque no + para dizer quem vem."; $("contadores").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -403,12 +419,12 @@ $("form").addEventListener("submit", async ev => {
 });
 
 function mostrarSucesso(pessoas) {
-  $("form-card").classList.add("oculto"); $("sucesso").classList.remove("oculto");
+  $("form-card").classList.add("oculto"); $("sucesso").classList.remove("oculto"); window.confirmouPresenca && window.confirmouPresenca();
   $("suc-texto").textContent = `Obrigado, ${pessoas[0].nome.split(" ")[0]}! Esperamos vocês.`;
   const resumo = $("suc-resumo"); resumo.innerHTML = ""; let total = 0;
   const linha = (a, b, cls) => { const l = el("div", cls); l.append(el("span", "", a), el("span", "", b)); resumo.appendChild(l); };
   pessoas.forEach(p => { const v = valorDe(p.g); total += v; linha(`${p.nome} (${p.g.nome})`, v === 0 ? "não paga" : brl(v)); });
-  linha("Total a pagar", brl(total), "soma");
+  linha(CFG.obsValor ? "Total estimado" : "Total a pagar", brl(total), "soma");
   $("suc-extra").textContent = "O PIX e o endereço a gente manda depois. Errou alguma coisa? Fale com o Matheus.";
   $("sucesso").scrollIntoView({ behavior: "smooth", block: "center" }); confete();
 }

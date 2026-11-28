@@ -11,17 +11,18 @@ const CONFIG_PADRAO: any = {
   data: "2026-12-24T21:00:00-05:00",
   quando: "24 de dezembro, a partir das 21h",
   onde: "na casa do Matheus e da Madu",
-  prazo: "Só até 30 de novembro. Quem não confirmar fica fora da lista.",
+  prazo: "Só até 4 de dezembro. Quem não confirmar fica fora da lista.",
   aberto: true, meta: 40, mostrarValores: true,
   precos: { adulto: 100, adolescente: 75, crianca: 50, bebe: 0 },
   incluso: [
-    { icone: "🍽️", titulo: "Ceia completa", detalhe: "Carnes natalinas, arroz, farofa, salada e sobremesas do O Segredo Buffet" },
+    { icone: "🍽️", titulo: "Ceia completa", detalhe: "O cardápio ainda está sendo definido" },
     { icone: "🥤", titulo: "Refrigerante, suco, água e gelo", detalhe: "" },
     { icone: "🎁", titulo: "Bingo e brincadeiras com prêmios", detalhe: "" },
     { icone: "🎄", titulo: "Decoração e descartáveis", detalhe: "" },
   ],
   traga: "Bebida alcoólica: cada um traz a sua, na própria geleira.",
   aviso: "",
+  obsValor: "O valor é uma estimativa: pode mudar um pouco quando fecharmos o cardápio.",
   pix: { mostrar: false, chave: "", nome: "", obs: "" },
   programacao: [], cardapio: [],
   rodape: "Com carinho, Matheus e Madu ❤️",
@@ -40,6 +41,11 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     st.seq = 3;
     await Bun.write(ARQ, JSON.stringify(st));
   }
+}
+if ((st.migr || 0) < 1) { // 28/11/2026: prazo novo, buffet ainda não definido, valor como estimativa
+  st.config.prazo = CONFIG_PADRAO.prazo; st.config.obsValor = CONFIG_PADRAO.obsValor;
+  for (const i of st.config.incluso || []) if (String(i.detalhe || "").includes("Segredo")) i.detalhe = "O cardápio ainda está sendo definido";
+  st.migr = 1; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
@@ -65,7 +71,7 @@ function limpaConfig(c: any) {
     aberto: !!c.aberto, meta: Math.round(num(c.meta, 1, 500)), mostrarValores: !!c.mostrarValores,
     precos: { adulto: num(p.adulto, 0, 10000), adolescente: num(p.adolescente, 0, 10000), crianca: num(p.crianca, 0, 10000), bebe: num(p.bebe, 0, 10000) },
     incluso: lista(c.incluso, 12, i => ({ icone: txt(i.icone, 8), titulo: txt(i.titulo, 80), detalhe: txt(i.detalhe, 200) })).filter(i => i.titulo),
-    traga: txt(c.traga, 200), aviso: txt(c.aviso, 400),
+    traga: txt(c.traga, 200), aviso: txt(c.aviso, 400), obsValor: txt(c.obsValor, 200),
     pix: { mostrar: !!x.mostrar, chave: txt(x.chave, 120), nome: txt(x.nome, 80), obs: txt(x.obs, 200) },
     programacao: lista(c.programacao, 20, i => ({ hora: txt(i.hora, 12), texto: txt(i.texto, 120) })).filter(i => i.texto),
     cardapio: lista(c.cardapio, 30, i => ({ nome: txt(i.nome, 80), descricao: txt(i.descricao, 300), foto: /^[a-z0-9-]{8,40}$/.test(String(i.foto || "")) ? String(i.foto) : "" })).filter(i => i.nome),

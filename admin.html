@@ -101,6 +101,7 @@
       <h2 style="margin-top:22px">Valor por pessoa (R$)</h2>
       <div class="linha2"><div><label>Adulto (18+)</label><input type="number" id="p-adulto" min="0" step="0.01"></div><div><label>Adolescente (12 a 17)</label><input type="number" id="p-adolescente" min="0" step="0.01"></div>
         <div><label>Criança (5 a 11)</label><input type="number" id="p-crianca" min="0" step="0.01"></div><div><label>Bebê (0 a 4)</label><input type="number" id="p-bebe" min="0" step="0.01"></div></div>
+      <label>Observação sobre o valor (aparece junto do total; deixe vazio para esconder)</label><input type="text" id="c-obsValor" maxlength="200">
       <p class="dica">Mudar o valor vale para quem confirmar daqui pra frente. Quem já confirmou mantém o valor antigo (dá para ajustar na aba Pessoas).</p>
       <h2 style="margin-top:22px">O que está incluso</h2>
       <div id="ed-incluso"></div>
@@ -225,7 +226,7 @@ function reduz(arquivo) { return new Promise((ok, falha) => { const img = new Im
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : falha(), "image/jpeg", .82); URL.revokeObjectURL(img.src); }; img.onerror = falha; img.src = URL.createObjectURL(arquivo); }); }
 
 // página, pagamento, programação, cardápio
-const TXT = ["titulo1", "titulo2", "quando", "onde", "prazo", "traga", "aviso", "rodape"];
+const TXT = ["titulo1", "titulo2", "quando", "onde", "prazo", "traga", "aviso", "rodape", "obsValor"];
 function preencher() { const c = D.config;
   TXT.forEach(k => ($("c-" + k).value = c[k] || "")); $("c-data").value = String(c.data || "").slice(0, 16); $("c-meta").value = c.meta;
   $("c-aberto").checked = !!c.aberto; $("c-mostrarValores").checked = !!c.mostrarValores;
