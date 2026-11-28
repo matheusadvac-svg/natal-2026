@@ -80,7 +80,7 @@
   .cont{display:grid;grid-template-columns:minmax(0,1fr) 50px 30px 50px;align-items:center;gap:5px;padding:12px 8px 12px 12px;border:2px solid var(--linha);border-radius:18px;background:#fff;margin-bottom:8px;transition:border-color .25s,background .25s,transform .2s}
   .cont.tem{border-color:var(--pinho);background:var(--pinho-claro)}
   .cont .t{font-weight:800;font-size:17px;white-space:nowrap;letter-spacing:-.01em}
-  .cont .s{font-size:13.5px;color:var(--suave)}
+  .cont .s{font-size:14px;color:var(--suave);white-space:pre-line;line-height:1.3}
   .cont .n{text-align:center;font-family:var(--display);font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
   .cont .n.pop{animation:pop .3s cubic-bezier(.3,1.6,.5,1)}
   @keyframes pop{from{transform:scale(1.5)}to{transform:none}}
@@ -96,11 +96,10 @@
   .total span{font-size:16px;opacity:.85;white-space:nowrap}
   .total span b{display:block;font-size:20px;opacity:1}
   .total strong{font-family:var(--display);font-weight:800;white-space:nowrap;font-size:clamp(26px,8vw,38px);line-height:1;color:var(--ouro);font-variant-numeric:tabular-nums}
-  .enviar{width:100%;margin-top:16px;border:0;border-radius:18px;padding:22px 12px;font-family:var(--display);font-weight:800;font-size:23px;color:#fff;background:var(--baga);
-    box-shadow:0 10px 24px -8px rgba(179,32,46,.8);position:relative;overflow:hidden;transition:transform .12s}
-  .enviar::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:brilho 3.2s ease-in-out 3s infinite}
-  @keyframes brilho{0%{left:-60%}35%,100%{left:130%}}
-  .enviar:active{transform:scale(.97)} .enviar:disabled{opacity:.7;cursor:wait}
+  .enviar{width:100%;margin-top:16px;border:0;border-radius:18px;padding:22px 12px;font-family:var(--display);font-weight:800;font-size:23px;color:#fff;background:#178a55;
+    transition:transform .12s;animation:pulsa 1.6s ease-in-out infinite}
+  @keyframes pulsa{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(23,138,85,.65)}55%{transform:scale(1.035);box-shadow:0 0 0 16px rgba(23,138,85,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(23,138,85,0)}}
+  .enviar:active{transform:scale(.97);animation:none} .enviar:disabled{opacity:.7;cursor:wait;animation:none}
   .erro{color:var(--erro);font-weight:800;font-size:17px;margin-top:10px}
   .erro:empty{display:none}
   .depois{font-size:15px;color:var(--suave);margin:12px 0 0;text-align:center}
@@ -116,17 +115,23 @@
   .resumo .soma{border-top:2px dashed var(--linha);margin-top:6px;padding-top:9px;font-weight:800}
 
   /* quem confirmou */
-  .fam{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid rgba(255,245,225,.14)}
-  .fam:last-child{border-bottom:0}
-  .chip{border:1px solid rgba(246,196,83,.5);background:rgba(246,196,83,.12);color:var(--marfim);font-weight:700;border-radius:999px;padding:6px 14px;font-size:17px;animation:acende .4s ease-out backwards}
+  .placar{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .placar b{font-family:var(--display);font-weight:800;font-size:56px;line-height:1;color:var(--ouro)}
+  .placar span{font-size:19px;font-weight:600}
   .barra{height:14px;border-radius:999px;background:rgba(255,245,225,.14);overflow:hidden}
   .barra i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f6c453,#ffe3a1);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
-  .meta{margin:8px 0 16px;font-size:16px;opacity:.85}
-  .caixa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
-  .caixa div{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:16px;padding:10px 8px;text-align:center}
-  .caixa small{display:block;font-size:13.5px;opacity:.8}
-  .caixa b{font-family:var(--display);font-weight:800;font-size:clamp(17px,5.2vw,22px);color:var(--ouro);white-space:nowrap;font-variant-numeric:tabular-nums}
-  .chip.pago{background:#1f6f54;border-color:#7be0a8}
+  .meta{margin:8px 0 18px;font-size:16px;opacity:.85}
+  .fam{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:18px;padding:12px 16px;margin-bottom:10px}
+  .fam-t{font-size:15px;opacity:.75;margin-bottom:4px}
+  .fam-l{list-style:none;margin:0;padding:0}
+  .fam-l li{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:19px;font-weight:700;border-top:1px solid rgba(255,245,225,.1)}
+  .fam-l li:first-child{border-top:0}
+  .fam-l .num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(246,196,83,.18);color:var(--ouro)}
+  .fam-l .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+  .fam-l .pg{flex:none;font-size:14px;background:#178a55;color:#fff;border-radius:999px;padding:3px 10px}
+  .contas{margin-top:16px;border-top:2px dashed rgba(246,196,83,.4);padding-top:12px}
+  .contas div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:18px}
+  .contas b{font-family:var(--display);font-weight:800;font-size:22px;color:var(--ouro)}
   .aviso{background:var(--ouro);color:var(--tinta);font-weight:700;border-radius:18px;padding:14px 16px;white-space:pre-line}
   .prato{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:20px;overflow:hidden;margin-bottom:12px}
   .prato img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
@@ -146,7 +151,8 @@
   .pix p:empty{display:none}
   .estim{margin:10px 2px 0;font-size:15.5px;color:var(--suave)}
   .cta{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;white-space:nowrap;text-decoration:none;
-    font-family:var(--display);font-weight:800;font-size:19px;color:var(--tinta);background:var(--ouro);padding:15px 26px;border-radius:999px;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);animation:surge .35s ease-out}
+    font-family:var(--display);font-weight:800;font-size:19px;color:#fff;background:#178a55;padding:15px 26px;border-radius:999px;animation:pulsaCta 1.6s ease-in-out infinite}
+  @keyframes pulsaCta{0%{box-shadow:0 0 0 0 rgba(53,200,130,.7),0 12px 30px -8px rgba(0,0,0,.7)}60%{box-shadow:0 0 0 14px rgba(53,200,130,0),0 12px 30px -8px rgba(0,0,0,.7)}100%{box-shadow:0 0 0 0 rgba(53,200,130,0),0 12px 30px -8px rgba(0,0,0,.7)}}
   .engrenagem{display:inline-block;margin-top:14px;color:inherit;font-size:14px;opacity:.75;padding:8px 12px}
   footer{text-align:center;font-size:15px;opacity:.7;margin-top:44px}
 
@@ -233,15 +239,16 @@
   </section>
 
   <section class="bloco oculto" id="lista-card">
-    <h2 id="lista-titulo">Quem já confirmou</h2>
+    <h2>Quem já confirmou</h2>
+    <div class="placar"><b id="pl-n">0</b><span id="pl-de"></span></div>
     <div class="barra" role="img" id="barra-rotulo"><i id="barra"></i></div>
     <p class="meta" id="meta"></p>
-    <div class="caixa oculto" id="caixa">
-      <div><small>Soma</small><b id="cx-total">R$ 0</b></div>
-      <div><small>Já pago</small><b id="cx-pago">R$ 0</b></div>
-      <div><small>Falta pagar</small><b id="cx-falta">R$ 0</b></div>
-    </div>
     <div id="lista"></div>
+    <div class="contas oculto" id="caixa">
+      <div><span id="cx-rotulo">Soma</span><b id="cx-total"></b></div>
+      <div class="oculto" id="cx-l-pago"><span>Já pago</span><b id="cx-pago"></b></div>
+      <div class="oculto" id="cx-l-falta"><span>Falta pagar</span><b id="cx-falta"></b></div>
+    </div>
   </section>
 
   <a href="#form-card" class="cta oculto" id="cta">Confirmar presença ↓</a>
@@ -332,7 +339,7 @@ function calcular(mudou) {
     while (g.nomes.children.length > g.qtd) g.nomes.lastChild.remove();
     while (g.nomes.children.length < g.qtd) { const i = el("input"); i.maxLength = 60; i.autocomplete = "off"; i.enterKeyHint = "done";
       i.placeholder = `Nome ${g.de} ${g.nomes.children.length + 1}`; g.nomes.appendChild(i); }
-    const v = valorDe(g); g.s.textContent = `${g.idade} · ${v === 0 ? "não paga" : brl(v)}`;
+    const v = valorDe(g); const r = "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: v % 1 ? 2 : 0 }); g.s.textContent = `${g.idade}\n${v === 0 ? "não paga" : (CFG.obsValor ? "cerca de " : "") + r}`;
     g.n.textContent = g.qtd; g.row.classList.toggle("tem", g.qtd > 0); total += g.qtd * v; pessoas += g.qtd; });
   if (mudou) { mudou.n.classList.remove("pop"); void mudou.n.offsetWidth; mudou.n.classList.add("pop"); }
   $("t-pessoas").textContent = `${pessoas} ${pessoas === 1 ? "pessoa" : "pessoas"}`; rolaValor(total);
@@ -373,18 +380,22 @@ async function carregar() {
   try { const j = await (await fetch(API + "/api/publico")).json();
     if (!j.ok) return; CFG = j.config; aplicar();
     if (!j.pessoas) { $("lista-card").classList.add("oculto"); return; }
-    $("lista-titulo").textContent = `${j.pessoas} ${j.pessoas === 1 ? "pessoa já confirmou" : "pessoas já confirmaram"}`;
     const meta = CFG.meta || 40, falta = Math.max(0, meta - j.pessoas);
-    $("meta").textContent = falta ? `Esperamos ${meta} pessoas. Faltam ${falta}.` : `Chegamos às ${meta} pessoas! 🎉`;
+    $("pl-n").textContent = j.pessoas; $("pl-de").textContent = `de ${meta} pessoas esperadas`;
+    $("meta").textContent = falta ? `Faltam ${falta} para completar.` : `Lista completa! 🎉`;
     $("barra-rotulo").setAttribute("aria-label", `${j.pessoas} de ${meta} pessoas`);
     setTimeout(() => { $("barra").style.width = Math.min(100, j.pessoas / meta * 100) + "%"; }, 150);
     const temValores = typeof j.total === "number"; $("caixa").classList.toggle("oculto", !temValores);
-    if (temValores) { const r0 = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
-      $("cx-total").textContent = r0(j.total); $("cx-pago").textContent = r0(j.pago); $("cx-falta").textContent = r0(Math.max(0, j.total - j.pago)); }
+    if (temValores) { const r0 = v => "R$ " + Math.round(v).toLocaleString("pt-BR"); const temPago = j.pago > 0;
+      $("cx-rotulo").textContent = CFG.obsValor ? "Soma estimada" : "Soma"; $("cx-total").textContent = r0(j.total);
+      $("cx-pago").textContent = r0(j.pago); $("cx-falta").textContent = r0(Math.max(0, j.total - j.pago));
+      $("cx-l-pago").classList.toggle("oculto", !temPago); $("cx-l-falta").classList.toggle("oculto", !temPago); }
     const box = $("lista"); box.innerHTML = ""; let k = 0;
     (j.familias || []).forEach(f => { const d = el("div", "fam");
-      f.nomes.forEach(n => { const c = el("span", "chip" + (n.pago ? " pago" : ""), (n.pago ? "✓ " : "") + n.nome); if (n.pago) c.title = "Já pagou"; c.style.animationDelay = (k++ * 60) + "ms"; d.appendChild(c); });
-      box.appendChild(d); });
+      d.append(el("div", "fam-t", `${f.nomes[0].nome.split(" ")[0]}${f.nomes.length > 1 ? " e família" : ""} · ${f.nomes.length} ${f.nomes.length === 1 ? "pessoa" : "pessoas"}`));
+      const ul = el("ol", "fam-l");
+      f.nomes.forEach(n => { k++; const li = el("li"); li.append(el("span", "num", k), el("span", "nm", n.nome)); if (n.pago) li.append(el("span", "pg", "✓ pago")); ul.append(li); });
+      d.append(ul); box.appendChild(d); });
     $("lista-card").classList.remove("oculto");
   } catch (e) {} }
 aplicar(); carregar();
