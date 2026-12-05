@@ -47,6 +47,31 @@ if ((st.migr || 0) < 1) { // 28/11/2026: prazo novo, buffet ainda não definido,
   for (const i of st.config.incluso || []) if (String(i.detalhe || "").includes("Segredo")) i.detalhe = "O cardápio ainda está sendo definido";
   st.migr = 1; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 2) { // 05/12/2026: desmembra o grupo Mota e inclui os parentes da Madu (Ayla, Ana Laura, Dona Socorro)
+  const p = st.config.precos;
+  const i = st.pessoas.findIndex((x: any) => /kaliton/i.test(x.nome) && /kamila/i.test(x.nome));
+  if (i >= 0) {
+    const base = st.pessoas[i];
+    const novos = [
+      { nome: "Kamila", faixa: "adulto", valor: p.adulto },
+      { nome: "Kaliton", faixa: "adulto", valor: p.adulto },
+      { nome: "Ana Clara", faixa: "crianca", valor: p.crianca },
+    ].map(n => ({ id: st.seq++, familia: base.familia, ...n, pago: false, em: base.em }));
+    base.nome = "Mota"; base.faixa = "adulto"; base.valor = p.adulto;
+    st.pessoas.splice(i + 1, 0, ...novos);
+    console.log("migr2: grupo Mota desmembrado em 4 pessoas");
+  } else console.log("migr2: grupo Mota não encontrado");
+  if (!st.pessoas.some((x: any) => /^ayla$/i.test(x.nome))) {
+    const familia = "Fayla" + Date.now().toString(36); const em = new Date().toISOString();
+    for (const n of [
+      { nome: "Ayla", faixa: "adulto", valor: p.adulto },
+      { nome: "Ana Laura", faixa: "crianca", valor: p.crianca },
+      { nome: "Dona Socorro", faixa: "adulto", valor: p.adulto },
+    ]) st.pessoas.push({ id: st.seq++, familia, ...n, pago: false, em });
+    console.log("migr2: Ayla, Ana Laura e Dona Socorro incluídas");
+  }
+  st.migr = 2; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
