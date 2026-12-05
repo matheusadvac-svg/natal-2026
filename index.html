@@ -122,12 +122,16 @@
   .barra i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f6c453,#ffe3a1);transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
   .meta{margin:8px 0 18px;font-size:16px;opacity:.85}
   .fam{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:18px;padding:12px 16px;margin-bottom:10px}
-  .fam-t{font-size:15px;opacity:.75;margin-bottom:4px}
+  .fam-t{display:flex;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:4px}
+  .fam-t span{opacity:.75}
+  .fam-t b{flex:none;color:var(--ouro);font-size:16px}
   .fam-l{list-style:none;margin:0;padding:0}
   .fam-l li{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:19px;font-weight:700;border-top:1px solid rgba(255,245,225,.1)}
   .fam-l li:first-child{border-top:0}
   .fam-l .num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(246,196,83,.18);color:var(--ouro)}
   .fam-l .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+  .fam-l .vl{flex:none;font-size:16px;font-weight:700;color:var(--ouro);white-space:nowrap}
+  .fam-l .vl.zero{font-size:14px;font-weight:400;color:inherit;opacity:.65}
   .fam-l .pg{flex:none;font-size:14px;background:#178a55;color:#fff;border-radius:999px;padding:3px 10px}
   .contas{margin-top:16px;border-top:2px dashed rgba(246,196,83,.4);padding-top:12px}
   .contas div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:18px}
@@ -392,9 +396,12 @@ async function carregar() {
       $("cx-l-pago").classList.toggle("oculto", !temPago); $("cx-l-falta").classList.toggle("oculto", !temPago); }
     const box = $("lista"); box.innerHTML = ""; let k = 0;
     (j.familias || []).forEach(f => { const d = el("div", "fam");
-      d.append(el("div", "fam-t", `${f.nomes[0].nome.split(" ")[0]}${f.nomes.length > 1 ? " e família" : ""} · ${f.nomes.length} ${f.nomes.length === 1 ? "pessoa" : "pessoas"}`));
+      const comValor = f.nomes.every(n => typeof n.valor === "number"); const rv = v => v === 0 ? "não paga" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+      const t = el("div", "fam-t"); t.append(el("span", "", `${f.nomes[0].nome.split(" ")[0]}${f.nomes.length > 1 ? " e família" : ""} · ${f.nomes.length} ${f.nomes.length === 1 ? "pessoa" : "pessoas"}`));
+      if (comValor && f.nomes.length > 1) t.append(el("b", "", rv(f.nomes.reduce((s, n) => s + n.valor, 0))));
+      d.append(t);
       const ul = el("ol", "fam-l");
-      f.nomes.forEach(n => { k++; const li = el("li"); li.append(el("span", "num", k), el("span", "nm", n.nome)); if (n.pago) li.append(el("span", "pg", "✓ pago")); ul.append(li); });
+      f.nomes.forEach(n => { k++; const li = el("li"); li.append(el("span", "num", k), el("span", "nm", n.nome)); if (comValor) li.append(el("span", "vl" + (n.valor === 0 ? " zero" : ""), rv(n.valor))); if (n.pago) li.append(el("span", "pg", "✓ pago")); ul.append(li); });
       d.append(ul); box.appendChild(d); });
     $("lista-card").classList.remove("oculto");
   } catch (e) {} }

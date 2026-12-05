@@ -108,7 +108,7 @@ function publico() {
   const c = st.config; const mapa: any = {}; const familias: any[] = []; let total = 0, pago = 0;
   for (const p of st.pessoas) {
     if (!mapa[p.familia]) { mapa[p.familia] = { nomes: [] }; familias.push(mapa[p.familia]); }
-    mapa[p.familia].nomes.push({ nome: p.nome, faixa: p.faixa, pago: c.mostrarValores ? !!p.pago : false });
+    mapa[p.familia].nomes.push({ nome: p.nome, faixa: p.faixa, pago: c.mostrarValores ? !!p.pago : false, ...(c.mostrarValores ? { valor: p.valor } : {}) });
     total += p.valor; if (p.pago) pago += p.valor;
   }
   const cfg = { ...c, pix: c.pix.mostrar ? c.pix : { mostrar: false } };
