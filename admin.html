@@ -98,6 +98,7 @@
       <p class="dica">Desmarque depois do prazo: o formulário some e aparece “confirmações encerradas”.</p>
       <label>Quantas pessoas esperamos (meta da barra)</label><input type="number" id="c-meta" min="1" max="500">
       <label class="chk"><input type="checkbox" id="c-mostrarValores"> Mostrar na página a soma, o já pago e quem pagou</label>
+      <label class="chk"><input type="checkbox" id="c-mostrarGastos"> Mostrar na página a prestação de contas (gastos e saldo)</label>
       <h2 style="margin-top:22px">Valor por pessoa (R$)</h2>
       <div class="linha2"><div><label>Adulto (18+)</label><input type="number" id="p-adulto" min="0" step="0.01"></div><div><label>Adolescente (12 a 17)</label><input type="number" id="p-adolescente" min="0" step="0.01"></div>
         <div><label>Criança (5 a 11)</label><input type="number" id="p-crianca" min="0" step="0.01"></div><div><label>Bebê (0 a 4)</label><input type="number" id="p-bebe" min="0" step="0.01"></div></div>
@@ -229,7 +230,7 @@ function reduz(arquivo) { return new Promise((ok, falha) => { const img = new Im
 const TXT = ["titulo1", "titulo2", "quando", "onde", "prazo", "traga", "aviso", "rodape", "obsValor"];
 function preencher() { const c = D.config;
   TXT.forEach(k => ($("c-" + k).value = c[k] || "")); $("c-data").value = String(c.data || "").slice(0, 16); $("c-meta").value = c.meta;
-  $("c-aberto").checked = !!c.aberto; $("c-mostrarValores").checked = !!c.mostrarValores;
+  $("c-aberto").checked = !!c.aberto; $("c-mostrarValores").checked = !!c.mostrarValores; $("c-mostrarGastos").checked = !!c.mostrarGastos;
   Object.keys(FAIXAS).forEach(k => ($("p-" + k).value = c.precos[k]));
   $("x-mostrar").checked = !!c.pix.mostrar; $("x-chave").value = c.pix.chave || ""; $("x-nome").value = c.pix.nome || ""; $("x-obs").value = c.pix.obs || "";
   editor($("ed-incluso"), c.incluso, [{ k: "icone", r: "Emoji", max: 8 }, { k: "titulo", r: "Título", max: 80 }, { k: "detalhe", r: "Detalhe (opcional)", max: 200 }], "Adicionar item");
@@ -238,7 +239,7 @@ function preencher() { const c = D.config;
 }
 function ler() { const c = D.config;
   TXT.forEach(k => (c[k] = $("c-" + k).value)); if ($("c-data").value) c.data = $("c-data").value + ":00-05:00"; c.meta = Number($("c-meta").value) || 40;
-  c.aberto = $("c-aberto").checked; c.mostrarValores = $("c-mostrarValores").checked;
+  c.aberto = $("c-aberto").checked; c.mostrarValores = $("c-mostrarValores").checked; c.mostrarGastos = $("c-mostrarGastos").checked;
   Object.keys(FAIXAS).forEach(k => (c.precos[k] = Number($("p-" + k).value) || 0));
   c.pix = { mostrar: $("x-mostrar").checked, chave: $("x-chave").value, nome: $("x-nome").value, obs: $("x-obs").value }; return c; }
 document.querySelectorAll("[data-salvar]").forEach(b => (b.onclick = async () => { const m = b.nextElementSibling; b.disabled = true;
@@ -271,7 +272,7 @@ $("np-add").onclick = async () => { const nome = $("np-nome").value.trim(); cons
 // gastos
 function gastos() { const receber = D.pessoas.reduce((s, p) => s + p.valor, 0), caixa = D.pessoas.reduce((s, p) => s + (p.pago ? p.valor : 0), 0);
   const conta = () => { const g = D.gastos.reduce((s, x) => s + (Number(x.valor) || 0), 0); $("g-receber").textContent = brl(receber); $("g-gastos").textContent = brl(g); $("g-sobra").textContent = brl(receber - g); $("g-caixa").textContent = brl(caixa); };
-  editor($("ed-gastos"), D.gastos, [{ k: "item", r: "Gasto", max: 80 }, { k: "valor", r: "Valor (R$)", tipo: "numero" }, { k: "pago", r: "Já paguei", tipo: "check" }], "Adicionar gasto", conta); conta(); }
+  editor($("ed-gastos"), D.gastos, [{ k: "item", r: "Gasto", max: 80 }, { k: "descricao", r: "Descrição (aparece na página)", max: 200 }, { k: "valor", r: "Valor (R$)", tipo: "numero" }, { k: "pago", r: "Já paguei", tipo: "check" }], "Adicionar gasto", conta); conta(); }
 $("salvar-gastos").onclick = async () => { const j = await api("/api/admin/gastos", "PUT", { gastos: D.gastos }).catch(() => ({})); if (!j.ok) return avisa($("msg-gastos"), j.erro || "Não foi possível salvar."); D.gastos = j.gastos; gastos(); avisa($("msg-gastos"), "Gastos salvos.", true); };
 
 // senha

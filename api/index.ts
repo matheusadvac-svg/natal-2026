@@ -12,7 +12,7 @@ const CONFIG_PADRAO: any = {
   quando: "24 de dezembro, a partir das 21h",
   onde: "na casa do Matheus e da Madu",
   prazo: "Só até 4 de dezembro. Quem não confirmar fica fora da lista.",
-  aberto: true, meta: 40, mostrarValores: true,
+  aberto: true, meta: 40, mostrarValores: true, mostrarGastos: true,
   precos: { adulto: 100, adolescente: 75, crianca: 50, bebe: 0 },
   incluso: [
     { icone: "🍽️", titulo: "Ceia completa", detalhe: "O cardápio ainda está sendo definido" },
@@ -85,6 +85,13 @@ if ((st.migr || 0) < 3) { // 07/12/2026: tira o grupo da Ayla incluído à mão 
   ];
   st.migr = 3; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 4) { // 07/12/2026: primeiro gasto lançado
+  st.gastos = st.gastos || [];
+  if (!st.gastos.some((g: any) => /aluguel de mesas/i.test(g.item))) st.gastos.push({ item: "Aluguel de mesas e cadeiras", descricao: "Para completar as 7 mesas e 30 cadeiras que o Rafael empresta e fechar 10 mesas de 4 lugares.", valor: 200, pago: false });
+  st.config.mostrarGastos = true;
+  st.config.aberto = false; st.config.prazo = ""; // lista fechada: some o formulário e o botão "Confirmar presença"
+  st.migr = 4; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
@@ -106,7 +113,7 @@ function limpaConfig(c: any) {
     titulo1: txt(c.titulo1, 30) || "Natal", titulo2: txt(c.titulo2, 30),
     data: isNaN(Date.parse(c.data)) ? CONFIG_PADRAO.data : txt(c.data, 40),
     quando: txt(c.quando, 80), onde: txt(c.onde, 80), prazo: txt(c.prazo, 200),
-    aberto: !!c.aberto, meta: Math.round(num(c.meta, 1, 500)), mostrarValores: !!c.mostrarValores,
+    aberto: !!c.aberto, meta: Math.round(num(c.meta, 1, 500)), mostrarValores: !!c.mostrarValores, mostrarGastos: !!c.mostrarGastos,
     precos: { adulto: num(p.adulto, 0, 10000), adolescente: num(p.adolescente, 0, 10000), crianca: num(p.crianca, 0, 10000), bebe: num(p.bebe, 0, 10000) },
     incluso: lista(c.incluso, 12, i => ({ icone: txt(i.icone, 8), titulo: txt(i.titulo, 80), detalhe: txt(i.detalhe, 200) })).filter(i => i.titulo),
     traga: txt(c.traga, 200), aviso: txt(c.aviso, 400), obsValor: txt(c.obsValor, 200),
@@ -125,7 +132,8 @@ function publico() {
     total += p.valor; if (p.pago) pago += p.valor;
   }
   const cfg = { ...c, pix: c.pix.mostrar ? c.pix : { mostrar: false } };
-  return { ok: true, config: cfg, pessoas: st.pessoas.length, familias, ...(c.mostrarValores ? { total, pago } : {}) };
+  const gastos = c.mostrarGastos ? (st.gastos || []).map((g: any) => ({ item: g.item, descricao: g.descricao || "", valor: g.valor, pago: !!g.pago })) : undefined;
+  return { ok: true, config: cfg, pessoas: st.pessoas.length, familias, ...(c.mostrarValores ? { total, pago } : {}), ...(gastos ? { gastos } : {}) };
 }
 
 function autenticado(req: Request) {
@@ -224,7 +232,7 @@ Bun.serve({
         }
         if (rota === "/api/admin/gastos" && m === "PUT") {
           const d = await corpo();
-          st.gastos = lista(d.gastos, 60, g => ({ item: txt(g.item, 80), valor: num(g.valor, 0, 1000000), pago: !!g.pago })).filter(g => g.item);
+          st.gastos = lista(d.gastos, 60, g => ({ item: txt(g.item, 80), descricao: txt(g.descricao, 200), valor: num(g.valor, 0, 1000000), pago: !!g.pago })).filter(g => g.item);
           await salvar(); return json({ ok: true, gastos: st.gastos });
         }
         if (rota === "/api/admin/foto" && m === "POST") {

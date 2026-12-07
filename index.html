@@ -136,6 +136,12 @@
   .contas{margin-top:16px;border-top:2px dashed rgba(246,196,83,.4);padding-top:12px}
   .contas div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:18px}
   .contas b{font-family:var(--display);font-weight:800;font-size:22px;color:var(--ouro)}
+  .gasto{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,245,225,.12)}
+  .gasto:first-child{border-top:0}
+  .gasto b{display:block;font-size:18px}
+  .gasto p{margin:2px 0 0;font-size:15px;opacity:.75}
+  .gasto .gv{flex:none;text-align:right;font-family:var(--display);font-weight:800;font-size:20px;color:var(--ouro)}
+  .gasto .gv small{display:block;font-family:inherit;font-weight:600;font-size:13px;color:#7fd8a6}
   .aviso{background:var(--ouro);color:var(--tinta);font-weight:700;border-radius:18px;padding:14px 16px;white-space:pre-line}
   .prato{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:20px;overflow:hidden;margin-bottom:12px}
   .prato img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
@@ -252,6 +258,17 @@
       <div><span id="cx-rotulo">Soma</span><b id="cx-total"></b></div>
       <div class="oculto" id="cx-l-pago"><span>Já pago</span><b id="cx-pago"></b></div>
       <div class="oculto" id="cx-l-falta"><span>Falta pagar</span><b id="cx-falta"></b></div>
+    </div>
+  </section>
+
+  <section class="bloco oculto" id="contas-card">
+    <h2>Prestação de contas</h2>
+    <p class="meta" style="margin-top:0">Para todo mundo acompanhar para onde vai o dinheiro.</p>
+    <div id="gastos"></div>
+    <div class="contas">
+      <div class="oculto" id="pc-l-arrec"><span id="pc-r-arrec">Arrecadação</span><b id="pc-arrec"></b></div>
+      <div><span>Total de gastos</span><b id="pc-gastos"></b></div>
+      <div class="oculto" id="pc-l-saldo"><span>Saldo</span><b id="pc-saldo"></b></div>
     </div>
   </section>
 
@@ -373,11 +390,23 @@ function aplicar() {
   $("c-obs").textContent = c.obsValor ? "ℹ️ " + c.obsValor : ""; $("c-obs").classList.toggle("oculto", !c.obsValor);
   $("t-rotulo").textContent = c.obsValor ? "Total estimado" : "Total a pagar";
   $("aberto").classList.toggle("oculto", !c.aberto); $("fechado").classList.toggle("oculto", !!c.aberto);
+  $("form-card").classList.toggle("oculto", !c.aberto); // lista fechada: some a área de confirmar presença
   calcular();
 }
 $("pix-copiar").onclick = async () => { const b = $("pix-copiar");
   try { await navigator.clipboard.writeText(CFG.pix.chave); b.textContent = "Chave copiada ✓"; } catch (e) { b.textContent = "Segure o dedo na chave para copiar"; }
   setTimeout(() => (b.textContent = "Copiar chave"), 2500); };
+
+// prestação de contas: gastos lançados no painel, arrecadação e saldo
+function contas(j) {
+  const gs = Array.isArray(j.gastos) ? j.gastos : []; $("contas-card").classList.toggle("oculto", !gs.length); if (!gs.length) return;
+  const r0 = v => "R$ " + Math.round(v).toLocaleString("pt-BR"); const box = $("gastos"); box.innerHTML = ""; let tg = 0;
+  gs.forEach(g => { tg += g.valor; const d = el("div", "gasto"); const t = el("div"); t.append(el("b", "", g.item)); if (g.descricao) t.append(el("p", "", g.descricao));
+    const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(t, v); box.append(d); });
+  $("pc-gastos").textContent = r0(tg); const temTotal = typeof j.total === "number";
+  $("pc-l-arrec").classList.toggle("oculto", !temTotal); $("pc-l-saldo").classList.toggle("oculto", !temTotal);
+  if (temTotal) { $("pc-r-arrec").textContent = CFG.obsValor ? "Arrecadação estimada" : "Arrecadação"; $("pc-arrec").textContent = r0(j.total); $("pc-saldo").textContent = r0(j.total - tg); }
+}
 
 // busca no servidor a configuração e quem já confirmou
 async function carregar() {
@@ -385,8 +414,11 @@ async function carregar() {
     if (!j.ok) return; CFG = j.config; aplicar();
     if (!j.pessoas) { $("lista-card").classList.add("oculto"); return; }
     const meta = CFG.meta || 40, falta = Math.max(0, meta - j.pessoas);
-    $("pl-n").textContent = j.pessoas; $("pl-de").textContent = `de ${meta} pessoas esperadas`;
+    $("pl-n").textContent = j.pessoas; $("pl-de").textContent = CFG.aberto ? `de ${meta} pessoas esperadas` : (j.pessoas === 1 ? "pessoa confirmada" : "pessoas confirmadas");
     $("meta").textContent = falta ? `Faltam ${falta} para completar.` : `Lista completa! 🎉`;
+    $("lista-card").querySelector("h2").textContent = CFG.aberto ? "Quem já confirmou" : "Lista de presença";
+    $("barra-rotulo").classList.toggle("oculto", !CFG.aberto); $("meta").classList.toggle("oculto", !CFG.aberto);
+    contas(j);
     $("barra-rotulo").setAttribute("aria-label", `${j.pessoas} de ${meta} pessoas`);
     setTimeout(() => { $("barra").style.width = Math.min(100, j.pessoas / meta * 100) + "%"; }, 150);
     const temValores = typeof j.total === "number"; $("caixa").classList.toggle("oculto", !temValores);
