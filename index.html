@@ -399,6 +399,9 @@ $("pix-copiar").onclick = async () => { const b = $("pix-copiar");
   try { await navigator.clipboard.writeText(CFG.pix.chave); b.textContent = "Chave copiada ✓"; } catch (e) { b.textContent = "Segure o dedo na chave para copiar"; }
   setTimeout(() => (b.textContent = "Copiar chave"), 2500); };
 
+// dinheiro: sem centavos quando o valor é redondo (R$ 130), com centavos quando não é (R$ 97,50)
+const rs = v => "R$ " + (Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v).toLocaleString("pt-BR") : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
 // ícone grande de cada gasto, escolhido pelo nome (facilita para quem lê pouco)
 function iconeGasto(g) { const t = (g.item + " " + (g.descricao || "")).toLowerCase();
   const regras = [[/mesa|cadeira/, "🪑"], [/comida|ceia|buffet|carne|fil[eé]|peixe|cozinh|acompanh/, "🍽️"], [/refri|suco|[aá]gua|gelo|bebida/, "🥤"],
@@ -409,7 +412,7 @@ function iconeGasto(g) { const t = (g.item + " " + (g.descricao || "")).toLowerC
 // prestação de contas: gastos lançados no painel, arrecadação e saldo
 function contas(j) {
   const gs = Array.isArray(j.gastos) ? j.gastos : []; $("contas-card").classList.toggle("oculto", !gs.length); if (!gs.length) return;
-  const r0 = v => "R$ " + Math.round(v).toLocaleString("pt-BR"); const box = $("gastos"); box.innerHTML = ""; let tg = 0;
+  const r0 = v => rs(v); const box = $("gastos"); box.innerHTML = ""; let tg = 0;
   gs.forEach(g => { tg += g.valor; const d = el("div", "gasto"); const t = el("div", "gt"); t.append(el("b", "", g.item)); if (g.descricao) t.append(el("p", "", g.descricao));
     const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(el("span", "gi", iconeGasto(g)), t, v); box.append(d); });
   $("pc-gastos").textContent = r0(tg); const temTotal = typeof j.total === "number";
@@ -431,13 +434,13 @@ async function carregar() {
     $("barra-rotulo").setAttribute("aria-label", `${j.pessoas} de ${meta} pessoas`);
     setTimeout(() => { $("barra").style.width = Math.min(100, j.pessoas / meta * 100) + "%"; }, 150);
     const temValores = typeof j.total === "number"; $("caixa").classList.toggle("oculto", !temValores);
-    if (temValores) { const r0 = v => "R$ " + Math.round(v).toLocaleString("pt-BR"); const temPago = j.pago > 0;
+    if (temValores) { const r0 = v => rs(v); const temPago = j.pago > 0;
       $("cx-rotulo").textContent = CFG.obsValor ? "Soma estimada" : "Soma"; $("cx-total").textContent = r0(j.total);
       $("cx-pago").textContent = r0(j.pago); $("cx-falta").textContent = r0(Math.max(0, j.total - j.pago));
       $("cx-l-pago").classList.toggle("oculto", !temPago); $("cx-l-falta").classList.toggle("oculto", !temPago); }
     const box = $("lista"); box.innerHTML = ""; let k = 0;
     (j.familias || []).forEach(f => { const d = el("div", "fam");
-      const comValor = f.nomes.every(n => typeof n.valor === "number"); const rv = v => v === 0 ? "não paga" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+      const comValor = f.nomes.every(n => typeof n.valor === "number"); const rv = v => v === 0 ? "não paga" : rs(v);
       const t = el("div", "fam-t"); t.append(el("span", "", `${f.nomes[0].nome.split(" ")[0]}${f.nomes.length > 1 ? " e família" : ""} · ${f.nomes.length} ${f.nomes.length === 1 ? "pessoa" : "pessoas"}`));
       if (comValor && f.nomes.length > 1) t.append(el("b", "", rv(f.nomes.reduce((s, n) => s + n.valor, 0))));
       d.append(t);
