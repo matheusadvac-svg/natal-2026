@@ -102,6 +102,20 @@ if ((st.migr || 0) < 6) { // 07/12/2026: cardápio fechado, adulto sobe de R$ 10
   console.log("migr6: preços 130 / 97,50 / 65 / 0 aplicados a " + st.pessoas.length + " pessoas");
   st.migr = 6; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 7) { // 07/12/2026: comida fechada com o cozinheiro (R$ 1.960) e cardápio completo na página
+  st.gastos = st.gastos || [];
+  if (!st.gastos.some((g: any) => /comida da ceia/i.test(g.item))) st.gastos.push({ item: "Comida da ceia", descricao: "Filé ao molho 4 queijos R$ 680 · Peixe à delícia R$ 580 · Arroz R$ 50 · Farofa R$ 140 · Salada verde R$ 190 · Salpicão R$ 320", valor: 1960, pago: false });
+  st.config.cardapio = [
+    { nome: "Filé ao molho branco 4 queijos", descricao: "", foto: "" },
+    { nome: "Peixe à delícia", descricao: "", foto: "" },
+    { nome: "Arroz branco", descricao: "", foto: "" },
+    { nome: "Farofa de alho ou cebola queimada", descricao: "", foto: "" },
+    { nome: "Salada verde", descricao: "Mix de folhas, manga, tomate cereja e uva.", foto: "" },
+    { nome: "Salpicão de frango", descricao: "", foto: "" },
+  ];
+  for (const i of st.config.incluso || []) if (i.titulo === "Ceia completa") i.detalhe = "Filé ao molho branco 4 queijos, peixe à delícia e acompanhamentos";
+  st.migr = 7; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
