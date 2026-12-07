@@ -92,6 +92,10 @@ if ((st.migr || 0) < 4) { // 07/12/2026: primeiro gasto lançado
   st.config.aberto = false; st.config.prazo = ""; // lista fechada: some o formulário e o botão "Confirmar presença"
   st.migr = 4; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 5) { // 07/12/2026: vão alugar tudo (10 mesas com 4 cadeiras), sem as do Rafael
+  for (const g of st.gastos || []) if (/aluguel de mesas/i.test(g.item)) g.descricao = "10 mesas com 4 cadeiras cada (40 cadeiras), tudo alugado.";
+  st.migr = 5; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
