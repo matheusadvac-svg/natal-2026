@@ -72,6 +72,19 @@ if ((st.migr || 0) < 2) { // 05/12/2026: desmembra o grupo Mota e inclui os pare
   }
   st.migr = 2; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 3) { // 07/12/2026: tira o grupo da Ayla incluído à mão (ela confirmou sozinha como "Aylla") e coloca o cardápio escolhido
+  if (st.pessoas.some((x: any) => /^aylla$/i.test(x.nome) && !String(x.familia).startsWith("Fayla"))) {
+    const antes = st.pessoas.length; st.pessoas = st.pessoas.filter((x: any) => !String(x.familia).startsWith("Fayla"));
+    console.log(`migr3: ${antes - st.pessoas.length} pessoas repetidas removidas`);
+  }
+  for (const i of st.config.incluso || []) if (i.titulo === "Ceia completa") i.detalhe = "Filé ao molho branco 4 queijos e peixe à delícia, com acompanhamentos";
+  if (!(st.config.cardapio || []).length) st.config.cardapio = [
+    { nome: "Filé ao molho branco 4 queijos", descricao: "", foto: "" },
+    { nome: "Peixe à delícia", descricao: "", foto: "" },
+    { nome: "Acompanhamentos", descricao: "Em breve: estamos fechando com o cozinheiro.", foto: "" },
+  ];
+  st.migr = 3; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
