@@ -417,7 +417,8 @@ function detalheGasto(txt) {
 }
 
 // ícone grande de cada gasto, escolhido pelo nome (facilita para quem lê pouco)
-function iconeGasto(g) { const t = (g.item + " " + (g.descricao || "")).toLowerCase();
+function iconeGasto(g) { const ic = iconePor(g.item); return ic !== "💸" ? ic : iconePor(g.descricao || ""); }
+function iconePor(texto) { const t = String(texto).toLowerCase();
   const regras = [[/mesa|cadeira/, "🪑"], [/comida|ceia|buffet|carne|fil[eé]|peixe|cozinh|acompanh/, "🍽️"], [/refri|suco|[aá]gua|gelo|bebida/, "🥤"],
     [/bingo|pr[eê]mio|presente|sorteio/, "🎁"], [/decora|enfeite|luz|pisca/, "🎄"], [/descart|prato|copo|talher|guardanapo/, "🥡"],
     [/som|caixa de som|microfone/, "🔊"], [/sobremesa|doce|bolo|pudim/, "🍰"], [/g[aá]s|botij/, "🔥"], [/limpeza|lixo|sab[aã]o/, "🧽"]];

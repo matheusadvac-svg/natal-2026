@@ -142,6 +142,17 @@ if ((st.migr || 0) < 9) { // 11/12/2026: nome completo de cada prato na prestaç
   for (const g of st.gastos || []) if (/comida da ceia/i.test(g.item)) g.descricao = "Filé ao molho branco 4 queijos R$ 680 · Peixe à delícia R$ 580 · Pernil (cerca de 8 kg) R$ 600 · Empadão R$ 200 · Arroz branco R$ 50 · Farofa de fios de alho e manteiga R$ 140 · Salada tropical R$ 220 · Salada verde (mix de folhas, manga, tomate cereja e uva) R$ 190 · Salpicão de frango R$ 330";
   st.migr = 9; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 10) { // 11/12/2026: o que sobrou do caixa dividido em bebidas, descartáveis, decoração e presentes do bingo (valores estimados)
+  st.gastos = (st.gastos || []).filter((g: any) => !/bebidas, decora/i.test(g.item));
+  const novos = [
+    { item: "Bebidas e gelo", descricao: "Refrigerante (10 garrafas de 2 L) R$ 100 · Suco (6 caixas de 1 L) R$ 50 · Água (2 fardos) R$ 30 · Gelo (4 sacos de 5 kg) R$ 40", valor: 220 },
+    { item: "Descartáveis", descricao: "Pratos · Talheres · Copos · Guardanapos · Sacos de lixo · Papel toalha · Marmitas para as sobras", valor: 100 },
+    { item: "Decoração simples", descricao: "Toalhas e enfeites", valor: 120 },
+    { item: "Presentes do bingo", descricao: "Prêmios de quina, quadra e cartela cheia", valor: 157.5 },
+  ];
+  for (const n of novos) if (!st.gastos.some((g: any) => g.item === n.item)) st.gastos.push({ ...n, pago: false });
+  st.migr = 10; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
