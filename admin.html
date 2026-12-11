@@ -272,7 +272,7 @@ $("np-add").onclick = async () => { const nome = $("np-nome").value.trim(); cons
 // gastos
 function gastos() { const receber = D.pessoas.reduce((s, p) => s + p.valor, 0), caixa = D.pessoas.reduce((s, p) => s + (p.pago ? p.valor : 0), 0);
   const conta = () => { const g = D.gastos.reduce((s, x) => s + (Number(x.valor) || 0), 0); $("g-receber").textContent = brl(receber); $("g-gastos").textContent = brl(g); $("g-sobra").textContent = brl(receber - g); $("g-caixa").textContent = brl(caixa); };
-  editor($("ed-gastos"), D.gastos, [{ k: "item", r: "Gasto", max: 80 }, { k: "descricao", r: "Descrição (aparece na página)", max: 200 }, { k: "valor", r: "Valor (R$)", tipo: "numero" }, { k: "pago", r: "Já paguei", tipo: "check" }], "Adicionar gasto", conta); conta(); }
+  editor($("ed-gastos"), D.gastos, [{ k: "item", r: "Gasto", max: 80 }, { k: "descricao", r: "Descrição (aparece na página; separe itens com \" · \")", max: 500 }, { k: "valor", r: "Valor (R$)", tipo: "numero" }, { k: "pago", r: "Já paguei", tipo: "check" }], "Adicionar gasto", conta); conta(); }
 $("salvar-gastos").onclick = async () => { const j = await api("/api/admin/gastos", "PUT", { gastos: D.gastos }).catch(() => ({})); if (!j.ok) return avisa($("msg-gastos"), j.erro || "Não foi possível salvar."); D.gastos = j.gastos; gastos(); avisa($("msg-gastos"), "Gastos salvos.", true); };
 
 // senha

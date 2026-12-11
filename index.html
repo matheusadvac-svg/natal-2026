@@ -136,12 +136,16 @@
   .contas{margin-top:16px;border-top:2px dashed rgba(246,196,83,.4);padding-top:12px}
   .contas div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:18px}
   .contas b{font-family:var(--display);font-weight:800;font-size:22px;color:var(--ouro)}
-  .gasto{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid rgba(255,245,225,.12)}
+  .gasto{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 0;border-top:1px solid rgba(255,245,225,.12)}
   .gasto .gi{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:rgba(246,196,83,.14);border:1px solid rgba(246,196,83,.35)}
   .gasto .gt{flex:1;min-width:0}
   .gasto:first-child{border-top:0}
   .gasto b{display:block;font-size:18px}
   .gasto p{margin:2px 0 0;font-size:15px;opacity:.75}
+  .gasto ul{flex-basis:100%;list-style:none;margin:0;padding:10px 14px;background:rgba(255,245,225,.05);border-radius:12px}
+  .gasto li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:17px;border-top:1px dashed rgba(255,245,225,.15)}
+  .gasto li:first-child{border-top:0}
+  .gasto li b{flex:none;font-size:16px;color:var(--ouro)}
   .gasto .gv{flex:none;text-align:right;font-family:var(--display);font-weight:800;font-size:20px;color:var(--ouro)}
   .gasto .gv small{display:block;font-family:inherit;font-weight:600;font-size:13px;color:#7fd8a6}
   .aviso{background:var(--ouro);color:var(--tinta);font-weight:700;border-radius:18px;padding:14px 16px;white-space:pre-line}
@@ -402,6 +406,16 @@ $("pix-copiar").onclick = async () => { const b = $("pix-copiar");
 // dinheiro: sem centavos quando o valor é redondo (R$ 130), com centavos quando não é (R$ 97,50)
 const rs = v => "R$ " + (Number.isInteger(Math.round(v * 100) / 100) ? Math.round(v).toLocaleString("pt-BR") : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
+// descrição do gasto: com " · " vira lista, um item por linha, com o valor à direita
+function detalheGasto(txt) {
+  const partes = txt.split(/\s+·\s+|\n/).map(s => s.trim()).filter(Boolean);
+  if (partes.length < 2) return el("p", "", txt);
+  const ul = el("ul");
+  for (const p of partes) { const m = p.match(/^(.*?)\s*(R\$\s*[\d.,]+)$/); const li = el("li");
+    if (m) li.append(el("span", "", m[1]), el("b", "", m[2])); else li.append(el("span", "", p)); ul.append(li); }
+  return ul;
+}
+
 // ícone grande de cada gasto, escolhido pelo nome (facilita para quem lê pouco)
 function iconeGasto(g) { const t = (g.item + " " + (g.descricao || "")).toLowerCase();
   const regras = [[/mesa|cadeira/, "🪑"], [/comida|ceia|buffet|carne|fil[eé]|peixe|cozinh|acompanh/, "🍽️"], [/refri|suco|[aá]gua|gelo|bebida/, "🥤"],
@@ -413,8 +427,8 @@ function iconeGasto(g) { const t = (g.item + " " + (g.descricao || "")).toLowerC
 function contas(j) {
   const gs = Array.isArray(j.gastos) ? j.gastos : []; $("contas-card").classList.toggle("oculto", !gs.length); if (!gs.length) return;
   const r0 = v => rs(v); const box = $("gastos"); box.innerHTML = ""; let tg = 0;
-  gs.forEach(g => { tg += g.valor; const d = el("div", "gasto"); const t = el("div", "gt"); t.append(el("b", "", g.item)); if (g.descricao) t.append(el("p", "", g.descricao));
-    const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(el("span", "gi", iconeGasto(g)), t, v); box.append(d); });
+  gs.forEach(g => { tg += g.valor; const d = el("div", "gasto"); const t = el("div", "gt"); t.append(el("b", "", g.item)); const det = g.descricao ? detalheGasto(g.descricao) : null; if (det && det.tagName === "P") t.append(det);
+    const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(el("span", "gi", iconeGasto(g)), t, v); if (det && det.tagName === "UL") d.append(det); box.append(d); });
   $("pc-gastos").textContent = r0(tg); const temTotal = typeof j.total === "number";
   $("pc-l-arrec").classList.toggle("oculto", !temTotal); $("pc-l-saldo").classList.toggle("oculto", !temTotal);
   if (temTotal) { $("pc-r-arrec").textContent = CFG.obsValor ? "Arrecadação estimada" : "Arrecadação"; $("pc-arrec").textContent = r0(j.total); $("pc-saldo").textContent = r0(j.total - tg); }
