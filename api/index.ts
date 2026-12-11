@@ -158,6 +158,10 @@ if ((st.migr || 0) < 11) { // 11/12/2026: sem presentes no bingo; esse valor vai
   for (const i of st.config.incluso || []) if (/bingo/i.test(i.titulo)) { i.titulo = "Bingo e brincadeiras"; i.detalhe = ""; }
   st.migr = 11; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 12) { // 11/12/2026: limpeza custa R$ 130 (não R$ 157,50)
+  for (const g of st.gastos || []) if (/^limpeza$/i.test(g.item)) g.valor = 130;
+  st.migr = 12; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
