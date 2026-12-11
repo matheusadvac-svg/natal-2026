@@ -166,6 +166,15 @@ if ((st.migr || 0) < 13) { // 11/12/2026: bingo sai do "incluso" (não sobrou di
   st.config.incluso = (st.config.incluso || []).filter((i: any) => !/bingo/i.test(i.titulo));
   st.migr = 13; await Bun.write(ARQ, JSON.stringify(st));
 }
+if ((st.migr || 0) < 14) { // 11/12/2026: Maurizete (adulta) entra no grupo Mota
+  const mota = st.pessoas.find((x: any) => /^mota$/i.test(String(x.nome).trim()));
+  if (mota && !st.pessoas.some((x: any) => /^maurizete$/i.test(String(x.nome).trim()))) {
+    let ult = -1; st.pessoas.forEach((x: any, k: number) => { if (x.familia === mota.familia) ult = k; });
+    st.pessoas.splice(ult + 1, 0, { id: st.seq++, familia: mota.familia, nome: "Maurizete", faixa: "adulto", valor: st.config.precos.adulto, pago: false, em: new Date().toISOString() });
+    console.log("migr14: Maurizete incluída no grupo Mota");
+  } else console.log("migr14: grupo Mota não encontrado ou Maurizete já está na lista");
+  st.migr = 14; await Bun.write(ARQ, JSON.stringify(st));
+}
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
 
