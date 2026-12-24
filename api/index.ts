@@ -42,11 +42,15 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-// As migrações 1 a 15 já rodaram no servidor e ficaram só no histórico do git.
-if ((st.migr || 0) < 16) { // 24/12/2026: presentes e prêmios comprados pela Maria Eduarda
-  st.gastos = st.gastos || [];
-  if (!st.gastos.some((g: any) => /presentes e pr/i.test(g.item))) st.gastos.push({ item: "Presentes e prêmios", descricao: "Comprados pela Maria Eduarda", valor: 500, pago: false });
-  st.migr = 16; await Bun.write(ARQ, JSON.stringify(st));
+// As migrações 1 a 16 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 17) { // 24/12/2026: nota do mercado no lugar das estimativas de descartáveis e refrigerante, e fotos dos comprovantes
+  for (const g of st.gastos || []) {
+    if (/^torta$/i.test(g.item)) { g.comprovante = "torta"; g.pago = true; }
+    if (/^descart/i.test(g.item)) Object.assign(g, { item: "Descartáveis e mercado", valor: 284.05, pago: true, comprovante: "mercado",
+      descricao: "Refrigerantes (8 garrafas) R$ 89,92 · Pratos R$ 38,28 · Copos R$ 17,98 · Garfos, facas e colheres R$ 59,16 · Papel toalha R$ 11,98 · Filme plástico R$ 16,39 · Esponjas R$ 4,98 · Vela R$ 15,99 · Leite condensado e leite R$ 29,37" });
+    if (/^bebidas e gelo$/i.test(g.item)) { g.item = "Suco, água e gelo"; g.valor = 120; g.descricao = "Suco (6 caixas de 1 L) R$ 50 · Água (2 fardos) R$ 30 · Gelo (4 sacos de 5 kg) R$ 40"; }
+  }
+  st.migr = 17; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
@@ -88,7 +92,7 @@ function publico() {
     total += p.valor; if (p.pago) pago += p.valor;
   }
   const cfg = { ...c, pix: c.pix.mostrar ? c.pix : { mostrar: false } };
-  const gastos = c.mostrarGastos ? (st.gastos || []).map((g: any) => ({ item: g.item, descricao: g.descricao || "", valor: g.valor, pago: !!g.pago })) : undefined;
+  const gastos = c.mostrarGastos ? (st.gastos || []).map((g: any) => ({ item: g.item, descricao: g.descricao || "", valor: g.valor, pago: !!g.pago, comprovante: g.comprovante || "" })) : undefined;
   return { ok: true, config: cfg, pessoas: st.pessoas.length, familias, ...(c.mostrarValores ? { total, pago } : {}), ...(gastos ? { gastos } : {}) };
 }
 
@@ -188,7 +192,7 @@ Bun.serve({
         }
         if (rota === "/api/admin/gastos" && m === "PUT") {
           const d = await corpo();
-          st.gastos = lista(d.gastos, 60, g => ({ item: txt(g.item, 80), descricao: txt(g.descricao, 500), valor: num(g.valor, 0, 1000000), pago: !!g.pago })).filter(g => g.item);
+          st.gastos = lista(d.gastos, 60, g => ({ item: txt(g.item, 80), descricao: txt(g.descricao, 500), valor: num(g.valor, 0, 1000000), pago: !!g.pago, comprovante: /^[a-z0-9-]{2,40}$/.test(String(g.comprovante || "")) ? String(g.comprovante) : "" })).filter(g => g.item);
           await salvar(); return json({ ok: true, gastos: st.gastos });
         }
         if (rota === "/api/admin/foto" && m === "POST") {

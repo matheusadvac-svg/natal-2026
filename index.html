@@ -148,6 +148,14 @@
   .gasto li b{flex:none;font-size:16px;color:var(--ouro)}
   .gasto .gv{flex:none;text-align:right;font-family:var(--display);font-weight:800;font-size:20px;color:var(--ouro)}
   .gasto .gv small{display:block;font-family:inherit;font-weight:600;font-size:13px;color:#7fd8a6}
+  .gasto .comp{flex-basis:100%;border:1.5px solid var(--ouro);border-radius:14px;padding:13px;background:transparent;color:var(--ouro);font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+  .ver{position:fixed;inset:0;z-index:99;background:rgba(20,2,5,.95);display:flex;flex-direction:column}
+  .ver.oculto{display:none}
+  .ver .rol{flex:1;overflow:auto;padding:0 12px 12px;-webkit-overflow-scrolling:touch}
+  .ver img{display:block;width:100%;max-width:640px;margin:0 auto;border-radius:8px;cursor:zoom-in}
+  .ver img.zoom{width:220%;max-width:none;cursor:zoom-out}
+  .ver .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;color:var(--marfim);font-size:16px}
+  .ver button{flex:none;border:0;border-radius:12px;padding:12px 18px;background:var(--ouro);color:var(--tinta);font:inherit;font-weight:800;font-size:17px;cursor:pointer}
   .aviso{background:var(--ouro);color:var(--tinta);font-weight:700;border-radius:18px;padding:14px 16px;white-space:pre-line}
   .prato{border:1px solid rgba(246,196,83,.4);background:rgba(60,5,12,.35);border-radius:20px;overflow:hidden;margin-bottom:12px}
   .prato img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
@@ -283,6 +291,7 @@
   <footer><span id="c-rodape"></span><br><a href="admin.html" class="engrenagem" aria-label="Configuração">⚙ Configuração</a></footer>
 </div>
 
+<div id="ver" class="ver oculto" role="dialog" aria-modal="true" aria-label="Comprovante"><div class="topo"><span>Toque na foto para ampliar</span><button type="button" id="ver-fechar">Fechar</button></div><div class="rol"><img id="ver-img" alt=""></div></div>
 <script>
 const API = "https://api-production-d0b4a0a1.up.railway.app";
 // Valores iniciais, usados até o servidor responder. Tudo isto se edita no painel de configuração.
@@ -419,17 +428,26 @@ function detalheGasto(txt) {
 // ícone grande de cada gasto, escolhido pelo nome (facilita para quem lê pouco)
 function iconeGasto(g) { const ic = iconePor(g.item); return ic !== "💸" ? ic : iconePor(g.descricao || ""); }
 function iconePor(texto) { const t = String(texto).toLowerCase();
-  const regras = [[/torta|sobremesa/, "🍰"], [/mesa|cadeira/, "🪑"], [/comida|ceia|buffet|carne|fil[eé]|peixe|cozinh|acompanh/, "🍽️"], [/refri|suco|[aá]gua|gelo|bebida/, "🥤"],
+  const regras = [[/torta|sobremesa/, "🍰"], [/mesa|cadeira/, "🪑"], [/comida|ceia|buffet|carne|fil[eé]|peixe|cozinh|acompanh/, "🍽️"], [/descart/, "🥡"], [/refri|suco|[aá]gua|gelo|bebida/, "🥤"],
     [/bingo|pr[eê]mio|presente|sorteio/, "🎁"], [/decora|enfeite|luz|pisca/, "🎄"], [/descart|prato|copo|talher|guardanapo/, "🥡"],
     [/som|caixa de som|microfone/, "🔊"], [/sobremesa|doce|bolo|pudim/, "🍰"], [/g[aá]s|botij/, "🔥"], [/limpeza|lixo|sab[aã]o/, "🧽"]];
   for (const [re, ic] of regras) if (re.test(t)) return ic; return "💸"; }
+
+// comprovante em tela cheia; tocar na foto amplia (arquivos em comprovantes/, já sem CPF e dados do cartão)
+let volta = null;
+function abrirComprovante(g, botao) { volta = botao; const im = $("ver-img"); im.className = ""; im.src = `comprovantes/${g.comprovante}.jpg`; im.alt = "Comprovante: " + g.item; $("ver").classList.remove("oculto"); document.body.style.overflow = "hidden"; $("ver-fechar").focus(); }
+function fecharComprovante() { $("ver").classList.add("oculto"); document.body.style.overflow = ""; if (volta) volta.focus(); }
+$("ver-fechar").onclick = fecharComprovante; $("ver-img").onclick = e => e.target.classList.toggle("zoom");
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("ver").classList.contains("oculto")) fecharComprovante(); });
 
 // prestação de contas: gastos lançados no painel, arrecadação e saldo
 function contas(j) {
   const gs = Array.isArray(j.gastos) ? j.gastos : []; $("contas-card").classList.toggle("oculto", !gs.length); if (!gs.length) return;
   const r0 = v => rs(v); const box = $("gastos"); box.innerHTML = ""; let tg = 0;
   gs.forEach(g => { tg += g.valor; const d = el("div", "gasto"); const t = el("div", "gt"); t.append(el("b", "", g.item)); const det = g.descricao ? detalheGasto(g.descricao) : null; if (det && det.tagName === "P") t.append(det);
-    const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(el("span", "gi", iconeGasto(g)), t, v); if (det && det.tagName === "UL") d.append(det); box.append(d); });
+    const v = el("div", "gv", r0(g.valor)); if (g.pago) v.append(el("small", "", "✓ pago")); d.append(el("span", "gi", iconeGasto(g)), t, v); if (det && det.tagName === "UL") d.append(det);
+    if (/^[a-z0-9-]{2,40}$/.test(g.comprovante || "")) { const b = el("button", "comp", "🧾 Ver comprovante"); b.type = "button"; b.onclick = () => abrirComprovante(g, b); d.append(b); }
+    box.append(d); });
   $("pc-gastos").textContent = r0(tg); const temTotal = typeof j.total === "number";
   $("pc-l-arrec").classList.toggle("oculto", !temTotal); $("pc-l-saldo").classList.toggle("oculto", !temTotal);
   if (temTotal) { $("pc-r-arrec").textContent = CFG.obsValor ? "Arrecadação estimada" : "Arrecadação"; $("pc-arrec").textContent = r0(j.total); $("pc-saldo").textContent = r0(j.total - tg); }
