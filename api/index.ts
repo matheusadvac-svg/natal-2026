@@ -42,12 +42,11 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-// As migrações 1 a 17 já rodaram no servidor e ficaram só no histórico do git.
-if ((st.migr || 0) < 18) { // 24/12/2026: compras no Simão Festas e mesas pagas
-  st.gastos = st.gastos || [];
-  for (const g of st.gastos) if (/aluguel de mesas/i.test(g.item)) g.pago = true;
-  if (!st.gastos.some((g: any) => /sim[aã]o festas/i.test(g.item))) st.gastos.push({ item: "Papel de presente e laços (Simão Festas)", descricao: "Papéis de presente e laços R$ 113,50 · Papel toalha da mesa e vela R$ 21,97", valor: 135.47, pago: true, comprovante: "" });
-  st.migr = 18; await Bun.write(ARQ, JSON.stringify(st));
+// As migrações 1 a 18 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 19) { // 24/12/2026: sem suco; água e gelo já tem em casa
+  st.gastos = (st.gastos || []).filter((g: any) => !/^suco, [aá]gua e gelo$/i.test(g.item));
+  for (const i of st.config.incluso || []) if (/suco/i.test(i.titulo)) i.titulo = "Refrigerante, água e gelo";
+  st.migr = 19; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
