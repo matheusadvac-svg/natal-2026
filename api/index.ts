@@ -42,15 +42,12 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-// As migrações 1 a 16 já rodaram no servidor e ficaram só no histórico do git.
-if ((st.migr || 0) < 17) { // 24/12/2026: nota do mercado no lugar das estimativas de descartáveis e refrigerante, e fotos dos comprovantes
-  for (const g of st.gastos || []) {
-    if (/^torta$/i.test(g.item)) { g.comprovante = "torta"; g.pago = true; }
-    if (/^descart/i.test(g.item)) Object.assign(g, { item: "Descartáveis e mercado", valor: 284.05, pago: true, comprovante: "mercado",
-      descricao: "Refrigerantes (8 garrafas) R$ 89,92 · Pratos R$ 38,28 · Copos R$ 17,98 · Garfos, facas e colheres R$ 59,16 · Papel toalha R$ 11,98 · Filme plástico R$ 16,39 · Esponjas R$ 4,98 · Vela R$ 15,99 · Leite condensado e leite R$ 29,37" });
-    if (/^bebidas e gelo$/i.test(g.item)) { g.item = "Suco, água e gelo"; g.valor = 120; g.descricao = "Suco (6 caixas de 1 L) R$ 50 · Água (2 fardos) R$ 30 · Gelo (4 sacos de 5 kg) R$ 40"; }
-  }
-  st.migr = 17; await Bun.write(ARQ, JSON.stringify(st));
+// As migrações 1 a 17 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 18) { // 24/12/2026: compras no Simão Festas e mesas pagas
+  st.gastos = st.gastos || [];
+  for (const g of st.gastos) if (/aluguel de mesas/i.test(g.item)) g.pago = true;
+  if (!st.gastos.some((g: any) => /sim[aã]o festas/i.test(g.item))) st.gastos.push({ item: "Papel de presente e laços (Simão Festas)", descricao: "Papéis de presente e laços R$ 113,50 · Papel toalha da mesa e vela R$ 21,97", valor: 135.47, pago: true, comprovante: "" });
+  st.migr = 18; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
