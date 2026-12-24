@@ -42,138 +42,20 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-if ((st.migr || 0) < 1) { // 28/11/2026: prazo novo, buffet ainda não definido, valor como estimativa
-  st.config.prazo = CONFIG_PADRAO.prazo; st.config.obsValor = CONFIG_PADRAO.obsValor;
-  for (const i of st.config.incluso || []) if (String(i.detalhe || "").includes("Segredo")) i.detalhe = "O cardápio ainda está sendo definido";
-  st.migr = 1; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 2) { // 05/12/2026: desmembra o grupo Mota e inclui os parentes da Madu (Ayla, Ana Laura, Dona Socorro)
+// As migrações 1 a 14 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 15) { // 24/12/2026: José Brasil, Géssica e Mikael (PIX de R$ 412,50), todos os pagamentos marcados e torta
   const p = st.config.precos;
-  const i = st.pessoas.findIndex((x: any) => /kaliton/i.test(x.nome) && /kamila/i.test(x.nome));
-  if (i >= 0) {
-    const base = st.pessoas[i];
-    const novos = [
-      { nome: "Kamila", faixa: "adulto", valor: p.adulto },
-      { nome: "Kaliton", faixa: "adulto", valor: p.adulto },
-      { nome: "Ana Clara", faixa: "crianca", valor: p.crianca },
-    ].map(n => ({ id: st.seq++, familia: base.familia, ...n, pago: false, em: base.em }));
-    base.nome = "Mota"; base.faixa = "adulto"; base.valor = p.adulto;
-    st.pessoas.splice(i + 1, 0, ...novos);
-    console.log("migr2: grupo Mota desmembrado em 4 pessoas");
-  } else console.log("migr2: grupo Mota não encontrado");
-  if (!st.pessoas.some((x: any) => /^ayla$/i.test(x.nome))) {
-    const familia = "Fayla" + Date.now().toString(36); const em = new Date().toISOString();
-    for (const n of [
-      { nome: "Ayla", faixa: "adulto", valor: p.adulto },
-      { nome: "Ana Laura", faixa: "crianca", valor: p.crianca },
-      { nome: "Dona Socorro", faixa: "adulto", valor: p.adulto },
-    ]) st.pessoas.push({ id: st.seq++, familia, ...n, pago: false, em });
-    console.log("migr2: Ayla, Ana Laura e Dona Socorro incluídas");
+  if (!st.pessoas.some((x: any) => /brasil/i.test(x.nome))) {
+    const familia = "Fbrasil"; const em = new Date().toISOString();
+    for (const [nome, faixa] of [["José Brasil", "adulto"], ["Géssica", "adulto"], ["Mikael", "adolescente"]]) st.pessoas.push({ id: st.seq++, familia, nome, faixa, valor: p[faixa], pago: true, em });
   }
-  st.migr = 2; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 3) { // 07/12/2026: tira o grupo da Ayla incluído à mão (ela confirmou sozinha como "Aylla") e coloca o cardápio escolhido
-  if (st.pessoas.some((x: any) => /^aylla$/i.test(x.nome) && !String(x.familia).startsWith("Fayla"))) {
-    const antes = st.pessoas.length; st.pessoas = st.pessoas.filter((x: any) => !String(x.familia).startsWith("Fayla"));
-    console.log(`migr3: ${antes - st.pessoas.length} pessoas repetidas removidas`);
+  for (const x of st.pessoas) x.pago = true;
+  st.gastos = st.gastos || [];
+  if (!st.gastos.some((g: any) => /torta/i.test(g.item))) {
+    const i = st.gastos.findIndex((g: any) => /comida da ceia/i.test(g.item));
+    st.gastos.splice(i + 1, 0, { item: "Torta", descricao: "Barão das Tortas", valor: 290, pago: false });
   }
-  for (const i of st.config.incluso || []) if (i.titulo === "Ceia completa") i.detalhe = "Filé ao molho branco 4 queijos e peixe à delícia, com acompanhamentos";
-  if (!(st.config.cardapio || []).length) st.config.cardapio = [
-    { nome: "Filé ao molho branco 4 queijos", descricao: "", foto: "" },
-    { nome: "Peixe à delícia", descricao: "", foto: "" },
-    { nome: "Acompanhamentos", descricao: "Em breve: estamos fechando com o cozinheiro.", foto: "" },
-  ];
-  st.migr = 3; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 4) { // 07/12/2026: primeiro gasto lançado
-  st.gastos = st.gastos || [];
-  if (!st.gastos.some((g: any) => /aluguel de mesas/i.test(g.item))) st.gastos.push({ item: "Aluguel de mesas e cadeiras", descricao: "Para completar as 7 mesas e 30 cadeiras que o Rafael empresta e fechar 10 mesas de 4 lugares.", valor: 200, pago: false });
-  st.config.mostrarGastos = true;
-  st.config.aberto = false; st.config.prazo = ""; // lista fechada: some o formulário e o botão "Confirmar presença"
-  st.migr = 4; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 5) { // 07/12/2026: vão alugar tudo (10 mesas com 4 cadeiras), sem as do Rafael
-  for (const g of st.gastos || []) if (/aluguel de mesas/i.test(g.item)) g.descricao = "10 mesas com 4 cadeiras cada (40 cadeiras), tudo alugado.";
-  st.migr = 5; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 6) { // 07/12/2026: cardápio fechado, adulto sobe de R$ 100 para R$ 130 e as outras faixas sobem na mesma proporção
-  st.config.precos = { adulto: 130, adolescente: 97.5, crianca: 65, bebe: 0 };
-  for (const p of st.pessoas) p.valor = st.config.precos[p.faixa] ?? p.valor;
-  console.log("migr6: preços 130 / 97,50 / 65 / 0 aplicados a " + st.pessoas.length + " pessoas");
-  st.migr = 6; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 7) { // 07/12/2026: comida fechada com o cozinheiro (R$ 1.960) e cardápio completo na página
-  st.gastos = st.gastos || [];
-  if (!st.gastos.some((g: any) => /comida da ceia/i.test(g.item))) st.gastos.push({ item: "Comida da ceia", descricao: "Filé ao molho 4 queijos R$ 680 · Peixe à delícia R$ 580 · Arroz R$ 50 · Farofa R$ 140 · Salada verde R$ 190 · Salpicão R$ 320", valor: 1960, pago: false });
-  st.config.cardapio = [
-    { nome: "Filé ao molho branco 4 queijos", descricao: "", foto: "" },
-    { nome: "Peixe à delícia", descricao: "", foto: "" },
-    { nome: "Arroz branco", descricao: "", foto: "" },
-    { nome: "Farofa de alho ou cebola queimada", descricao: "", foto: "" },
-    { nome: "Salada verde", descricao: "Mix de folhas, manga, tomate cereja e uva.", foto: "" },
-    { nome: "Salpicão de frango", descricao: "", foto: "" },
-  ];
-  for (const i of st.config.incluso || []) if (i.titulo === "Ceia completa") i.detalhe = "Filé ao molho branco 4 queijos, peixe à delícia e acompanhamentos";
-  st.migr = 7; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 8) { // 11/12/2026: cardápio ampliado (pernil, empadão, salada tropical) e cota de R$ 150 por adulto
-  st.config.precos = { adulto: 150, adolescente: 112.5, crianca: 75, bebe: 0 };
-  for (const p of st.pessoas) p.valor = st.config.precos[p.faixa] ?? p.valor;
-  const desc = "Filé R$ 680 · Peixe R$ 580 · Pernil R$ 600 · Empadão R$ 200 · Arroz R$ 50 · Farofa R$ 140 · Salada tropical R$ 220 · Salada verde R$ 190 · Salpicão R$ 330";
-  st.gastos = st.gastos || [];
-  const g = st.gastos.find((x: any) => /comida da ceia/i.test(x.item));
-  if (g) { g.valor = 2990; g.descricao = desc; } else st.gastos.push({ item: "Comida da ceia", descricao: desc, valor: 2990, pago: false });
-  st.config.cardapio = [
-    { nome: "Filé ao molho branco 4 queijos", descricao: "", foto: "" },
-    { nome: "Peixe à delícia", descricao: "", foto: "" },
-    { nome: "Pernil", descricao: "Cerca de 8 kg.", foto: "" },
-    { nome: "Empadão", descricao: "", foto: "" },
-    { nome: "Arroz branco", descricao: "", foto: "" },
-    { nome: "Farofa de fios de alho e manteiga", descricao: "", foto: "" },
-    { nome: "Salada tropical", descricao: "", foto: "" },
-    { nome: "Salada verde", descricao: "Mix de folhas, manga, tomate cereja e uva.", foto: "" },
-    { nome: "Salpicão de frango", descricao: "", foto: "" },
-  ];
-  for (const i of st.config.incluso || []) if (i.titulo === "Ceia completa") i.detalhe = "Filé, peixe, pernil, empadão, saladas e acompanhamentos";
-  console.log("migr8: cota 150 / 112,50 / 75 e comida R$ 2.990");
-  st.migr = 8; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 9) { // 11/12/2026: nome completo de cada prato na prestação de contas (a página mostra um por linha)
-  for (const g of st.gastos || []) if (/comida da ceia/i.test(g.item)) g.descricao = "Filé ao molho branco 4 queijos R$ 680 · Peixe à delícia R$ 580 · Pernil (cerca de 8 kg) R$ 600 · Empadão R$ 200 · Arroz branco R$ 50 · Farofa de fios de alho e manteiga R$ 140 · Salada tropical R$ 220 · Salada verde (mix de folhas, manga, tomate cereja e uva) R$ 190 · Salpicão de frango R$ 330";
-  st.migr = 9; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 10) { // 11/12/2026: o que sobrou do caixa dividido em bebidas, descartáveis, decoração e presentes do bingo (valores estimados)
-  st.gastos = (st.gastos || []).filter((g: any) => !/bebidas, decora/i.test(g.item));
-  const novos = [
-    { item: "Bebidas e gelo", descricao: "Refrigerante (10 garrafas de 2 L) R$ 100 · Suco (6 caixas de 1 L) R$ 50 · Água (2 fardos) R$ 30 · Gelo (4 sacos de 5 kg) R$ 40", valor: 220 },
-    { item: "Descartáveis", descricao: "Pratos · Talheres · Copos · Guardanapos · Sacos de lixo · Papel toalha · Marmitas para as sobras", valor: 100 },
-    { item: "Decoração simples", descricao: "Toalhas e enfeites", valor: 120 },
-    { item: "Presentes do bingo", descricao: "Prêmios de quina, quadra e cartela cheia", valor: 157.5 },
-  ];
-  for (const n of novos) if (!st.gastos.some((g: any) => g.item === n.item)) st.gastos.push({ ...n, pago: false });
-  st.migr = 10; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 11) { // 11/12/2026: sem presentes no bingo; esse valor vai para a limpeza
-  for (const g of st.gastos || []) if (/presentes do bingo/i.test(g.item)) { g.item = "Limpeza"; g.descricao = ""; }
-  for (const i of st.config.incluso || []) if (/bingo/i.test(i.titulo)) { i.titulo = "Bingo e brincadeiras"; i.detalhe = ""; }
-  st.migr = 11; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 12) { // 11/12/2026: limpeza custa R$ 130 (não R$ 157,50)
-  for (const g of st.gastos || []) if (/^limpeza$/i.test(g.item)) g.valor = 130;
-  st.migr = 12; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 13) { // 11/12/2026: bingo sai do "incluso" (não sobrou dinheiro para os presentes)
-  st.config.incluso = (st.config.incluso || []).filter((i: any) => !/bingo/i.test(i.titulo));
-  st.migr = 13; await Bun.write(ARQ, JSON.stringify(st));
-}
-if ((st.migr || 0) < 14) { // 11/12/2026: Maurizete (adulta) entra no grupo Mota
-  const mota = st.pessoas.find((x: any) => /^mota$/i.test(String(x.nome).trim()));
-  if (mota && !st.pessoas.some((x: any) => /^maurizete$/i.test(String(x.nome).trim()))) {
-    let ult = -1; st.pessoas.forEach((x: any, k: number) => { if (x.familia === mota.familia) ult = k; });
-    st.pessoas.splice(ult + 1, 0, { id: st.seq++, familia: mota.familia, nome: "Maurizete", faixa: "adulto", valor: st.config.precos.adulto, pago: false, em: new Date().toISOString() });
-    console.log("migr14: Maurizete incluída no grupo Mota");
-  } else console.log("migr14: grupo Mota não encontrado ou Maurizete já está na lista");
-  st.migr = 14; await Bun.write(ARQ, JSON.stringify(st));
+  st.migr = 15; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
