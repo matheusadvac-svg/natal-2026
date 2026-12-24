@@ -42,11 +42,14 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-// As migrações 1 a 18 já rodaram no servidor e ficaram só no histórico do git.
-if ((st.migr || 0) < 19) { // 24/12/2026: sem suco; água e gelo já tem em casa
-  st.gastos = (st.gastos || []).filter((g: any) => !/^suco, [aá]gua e gelo$/i.test(g.item));
-  for (const i of st.config.incluso || []) if (/suco/i.test(i.titulo)) i.titulo = "Refrigerante, água e gelo";
-  st.migr = 19; await Bun.write(ARQ, JSON.stringify(st));
+// As migrações 1 a 19 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 20) { // 24/12/2026: valor final da comida, paga, com uma salada só
+  for (const g of st.gastos || []) if (/^comida da ceia$/i.test(g.item)) Object.assign(g, { valor: 2710, pago: true, comprovante: "comida",
+    descricao: "Filé ao molho branco 4 queijos R$ 680 · Peixe à delícia R$ 580 · Pernil (cerca de 8 kg) R$ 480 · Empadão R$ 200 · Arroz branco R$ 50 · Farofa de fios de alho e manteiga R$ 140 · Salada mix de folhas tropical R$ 250 · Salpicão de frango R$ 330" });
+  const c = st.config.cardapio || []; const i = c.findIndex((x: any) => /^salada tropical$/i.test(x.nome));
+  if (i >= 0) { c[i].nome = "Salada mix de folhas tropical"; st.config.cardapio = c.filter((x: any) => !/^salada verde$/i.test(x.nome)); }
+  for (const x of st.config.incluso || []) if (x.titulo === "Ceia completa") x.detalhe = "Filé, peixe, pernil, empadão, salada, salpicão e acompanhamentos";
+  st.migr = 20; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
