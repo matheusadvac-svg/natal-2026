@@ -42,10 +42,10 @@ let st: any = { config: CONFIG_PADRAO, pessoas: [], gastos: [], senhaHash: "", s
     await Bun.write(ARQ, JSON.stringify(st));
   }
 }
-// As migrações 1 a 20 já rodaram no servidor e ficaram só no histórico do git.
-if ((st.migr || 0) < 21) { // 26/12/2026: faxina paga, com comprovante
-  for (const g of st.gastos || []) if (/^limpeza$/i.test(g.item)) Object.assign(g, { valor: 130, descricao: "Faxina da casa", pago: true, comprovante: "faxina" });
-  st.migr = 21; await Bun.write(ARQ, JSON.stringify(st));
+// As migrações 1 a 21 já rodaram no servidor e ficaram só no histórico do git.
+if ((st.migr || 0) < 22) { // 26/12/2026: comprovante do aluguel das mesas e cadeiras
+  for (const g of st.gastos || []) if (/aluguel de mesas/i.test(g.item)) { g.pago = true; g.comprovante = "mesas"; }
+  st.migr = 22; await Bun.write(ARQ, JSON.stringify(st));
 }
 let fila: Promise<any> = Promise.resolve();
 const salvar = () => (fila = fila.then(() => Bun.write(ARQ, JSON.stringify(st))).catch(e => console.error("erro ao salvar", e)));
